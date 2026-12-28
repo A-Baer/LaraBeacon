@@ -83,16 +83,22 @@ class CacheHeaderAnalyzer extends PerformanceAnalyzer
         $protected = false;
 
         foreach ($manifest as $key => $value) {
-            if (is_string($value) && Str::contains($value, '?id=')
-                && ! $this->headerExistsOnUrl((string) mix($key), 'Cache-Control')
-                && ! $this->headerExistsOnUrl(asset($key), 'Cache-Control')) {
-                if ($this->authenticationRequired) {
-                    $protected = true;
+            // We only take the cache busted (versioned) files as the others are presumably un-cacheable.
+            if (! is_string($value) || ! Str::contains($value, '?id=')
+                || $this->headerExistsOnUrl((string) mix($key), 'Cache-Control')) {
+                continue;
+            }
 
-                    continue;
-                }
+            // The Mix URL may point to a CDN that is reachable although the application is not.
+            $mixUrlProtected = $this->authenticationRequired;
 
-                // We only take the cache busted (versioned) files as the others are presumably un-cacheable.
+            if ($this->headerExistsOnUrl(asset($key), 'Cache-Control')) {
+                continue;
+            }
+
+            if ($mixUrlProtected && $this->authenticationRequired) {
+                $protected = true;
+            } else {
                 $this->unCachedAssets->push($key);
             }
         }

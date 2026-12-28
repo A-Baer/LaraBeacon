@@ -130,4 +130,30 @@ class CacheHeaderAnalyzerTest extends AnalyzerTestCase
 
         (new Filesystem())->delete(public_path('mix-manifest.json'));
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function reports_a_reachable_cdn_asset_when_the_application_requires_authentication()
+    {
+        $this->app->config->set('app.env', 'production');
+
+        (new Filesystem())->copy(
+            $this->getBaseStubPath().DIRECTORY_SEPARATOR.'mix'.DIRECTORY_SEPARATOR.'mix-manifest-versioned.json',
+            public_path('mix-manifest.json')
+        );
+
+        $this->app->make(CacheHeaderAnalyzer::class)->setClient(new Client(
+            ['handler' => new MockHandler([
+                new Response(200),
+                new Response(401),
+                new Response(200),
+                new Response(401),
+            ])]
+        ));
+
+        $this->runLaraBeacon();
+
+        $this->assertFailed(CacheHeaderAnalyzer::class);
+
+        (new Filesystem())->delete(public_path('mix-manifest.json'));
+    }
 }
