@@ -77,7 +77,7 @@ class HSTSHeaderAnalyzer extends SecurityAnalyzer
     public function handle()
     {
         if (! $this->headerExistsOnUrl($this->findLoginRoute(), 'Strict-Transport-Security')) {
-            $this->markFailed();
+            $this->markFailedUnlessAuthenticationRequired();
         }
     }
 

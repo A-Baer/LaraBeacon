@@ -1,5 +1,10 @@
 # Release Notes
 
+## 3.6.1 - 2026-12-28
+
+### Fixed
+- The HSTS, Content-Security-Policy and Laravel Mix cache header checks are not applicable, with a reason, when the inspected URL answers with HTTP 401, for example because of basic authentication. Before, the missing headers of the authentication response were reported as a finding.
+
 ## 3.6.0 - 2026-11-18
 
 ### Added

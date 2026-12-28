@@ -80,11 +80,18 @@ class CacheHeaderAnalyzer extends PerformanceAnalyzer
         $manifest = json_decode($files->get(public_path('mix-manifest.json')), true);
 
         $this->unCachedAssets = collect();
+        $protected = false;
 
         foreach ($manifest as $key => $value) {
             if (is_string($value) && Str::contains($value, '?id=')
                 && ! $this->headerExistsOnUrl((string) mix($key), 'Cache-Control')
                 && ! $this->headerExistsOnUrl(asset($key), 'Cache-Control')) {
+                if ($this->authenticationRequired) {
+                    $protected = true;
+
+                    continue;
+                }
+
                 // We only take the cache busted (versioned) files as the others are presumably un-cacheable.
                 $this->unCachedAssets->push($key);
             }
@@ -92,6 +99,8 @@ class CacheHeaderAnalyzer extends PerformanceAnalyzer
 
         if ($this->unCachedAssets->count() > 0) {
             $this->markFailed();
+        } elseif ($protected) {
+            $this->markSkipped('Compiled assets answered with HTTP 401, for example because of HTTP basic authentication, so their cache headers could not be inspected. Run the scan where the assets are reachable without authentication.');
         }
     }
 

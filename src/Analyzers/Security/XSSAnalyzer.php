@@ -87,7 +87,7 @@ class XSSAnalyzer extends SecurityAnalyzer
         } elseif (! collect($headers)->contains(function ($header) {
             return Str::contains($header, ['default-src', 'script-src']) && ! Str::contains($header, 'unsafe');
         })) {
-            $this->markFailed();
+            $this->markFailedUnlessAuthenticationRequired();
         }
     }
 

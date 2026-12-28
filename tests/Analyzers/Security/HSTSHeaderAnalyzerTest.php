@@ -110,4 +110,45 @@ class HSTSHeaderAnalyzerTest extends AnalyzerTestCase
 
         $this->assertPassed(HSTSHeaderAnalyzer::class);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function skips_when_the_url_requires_authentication()
+    {
+        $this->app->config->set('app.url', 'https://localhost');
+
+        $this->app->make(HSTSHeaderAnalyzer::class)->setClient(new Client(
+            ['handler' => new MockHandler([
+                new Response(401, ['WWW-Authenticate' => 'Basic']),
+            ])]
+        ));
+
+        Route::get('/login', function () {
+            //
+        })->name('login');
+
+        $this->runLaraBeacon();
+
+        $this->assertSkipped(HSTSHeaderAnalyzer::class);
+        $this->assertStringContainsString('HTTP 401', $this->app->make(HSTSHeaderAnalyzer::class)->getInfo()['skipReason']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function passes_when_the_authentication_response_sends_the_header()
+    {
+        $this->app->config->set('app.url', 'https://localhost');
+
+        $this->app->make(HSTSHeaderAnalyzer::class)->setClient(new Client(
+            ['handler' => new MockHandler([
+                new Response(401, ['Strict-Transport-Security' => 'max-age=86400']),
+            ])]
+        ));
+
+        Route::get('/login', function () {
+            //
+        })->name('login');
+
+        $this->runLaraBeacon();
+
+        $this->assertPassed(HSTSHeaderAnalyzer::class);
+    }
 }

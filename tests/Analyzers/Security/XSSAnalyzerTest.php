@@ -120,4 +120,25 @@ class XSSAnalyzerTest extends AnalyzerTestCase
 
         $this->assertPassed(XSSAnalyzer::class);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function skips_when_the_url_requires_authentication()
+    {
+        $this->registerStatefulGlobalMiddleware();
+
+        $this->app->make(XSSAnalyzer::class)->setClient(new Client(
+            ['handler' => new MockHandler([
+                new Response(401, ['WWW-Authenticate' => 'Basic']),
+            ])]
+        ));
+
+        Route::get('/login', function () {
+            //
+        })->name('login');
+
+        $this->runLaraBeacon();
+
+        $this->assertSkipped(XSSAnalyzer::class);
+        $this->assertStringContainsString('HTTP 401', $this->app->make(XSSAnalyzer::class)->getInfo()['skipReason']);
+    }
 }
